@@ -274,7 +274,7 @@ public class GroupRulesTest {
     clock.elapsed=1300;
     clock.wall=strictStart+7200000L; // future device clock after reboot
     eq(GroupRules.strict(p),true,"reboot with clock forward cannot unlock");
-    eq(GroupRules.strictRemainingMs(p),-1L,"no trusted time after reboot");
+    eq(GroupRules.strictRemainingMs(p)>0&&GroupRules.strictRemainingMs(p)<3600000L,true,"powered-on time still counts without trusted time after reboot");
     clock.network=strictStart+3000000L;
     eq(GroupRules.strict(p),true,"network time before deadline retains lock");
     clock.network=strictStart+3600000L;
@@ -304,6 +304,57 @@ public class GroupRulesTest {
     eq(GroupRules.strict(p),true,"legacy timed lock not bypassed by clock forward");
     clock.network=strictStart+86400000L;
     eq(GroupRules.strict(p),false,"legacy timed lock can use independent network time");
+    // Android 12 and older: no network time. Powered-on time carries across reboots.
+    final long MIN=60000L;
+    Memory u=new Memory();FakeClock uc=new FakeClock();GroupRules.setTimeSource(uc);
+    uc.elapsed=1_000_000L;uc.boot=50;uc.network=-1;
+    long ustart=uc.wall;
+    eq(GroupRules.enableStrictForDuration(u,60*MIN,ustart+60*MIN,"1時間"),true,"offline: strict started");
+    uc.elapsed+=20*MIN;
+    eq(GroupRules.strictRemainingMs(u),40*MIN,"offline: same boot remaining");
+    eq(GroupRules.strict(u),true,"offline: locked after 20 minutes");
+    uc.boot++;uc.elapsed=5*MIN;uc.wall=ustart+10*86400000L;
+    eq(GroupRules.strict(u),true,"offline: reboot with clock forward stays locked");
+    eq(GroupRules.strictRemainingMs(u),35*MIN,"offline: progress survives reboot");
+    uc.wall=ustart-86400000L*365;
+    eq(GroupRules.strict(u),true,"offline: clock backward cannot unlock");
+    uc.elapsed=39*MIN;
+    eq(GroupRules.strict(u),true,"offline: 59 minutes powered on is not enough");
+    eq(GroupRules.strictRemainingMs(u),1*MIN,"offline: one minute remaining");
+    uc.elapsed=40*MIN;
+    eq(GroupRules.strict(u),false,"offline: unlocks after powered-on duration");
+    eq(u.getBoolean("strict_mode",true),false,"offline: lock flag cleared");
+    eq(u.contains("strict_progress_ms"),false,"offline: progress state removed with the lock");
+    // Repeated reboots only lose time since the last checkpoint; they never restart the count.
+    Memory r=new Memory();uc.boot=60;uc.elapsed=2_000_000L;
+    eq(GroupRules.enableStrictForDuration(r,60*MIN,uc.wall+60*MIN,"1時間"),true,"reboot loop: started");
+    uc.elapsed+=10*MIN;GroupRules.strict(r);
+    for(int i=0;i<5;i++){uc.boot++;uc.elapsed=1000L;GroupRules.strict(r);}
+    eq(GroupRules.strictRemainingMs(r)<=50*MIN,true,"reboot loop: progress is never lost");
+    eq(GroupRules.strictRemainingMs(r)>=49*MIN,true,"reboot loop: progress barely reduced");
+    // Lock created before progress tracking, still in its start boot: keep the elapsed time.
+    Memory legacy=new Memory();uc.boot=70;uc.elapsed=3_000_000L;
+    GroupRules.enableStrictForDuration(legacy,60*MIN,uc.wall+60*MIN,"1時間");
+    legacy.edit().remove("strict_progress_ms").remove("strict_checkpoint_elapsed")
+      .remove("strict_checkpoint_boot").commit();
+    uc.elapsed+=15*MIN;
+    eq(GroupRules.strictRemainingMs(legacy),45*MIN,"legacy lock: remaining unchanged in start boot");
+    GroupRules.strict(legacy);
+    uc.boot++;uc.elapsed=MIN;
+    eq(GroupRules.strictRemainingMs(legacy),44*MIN,"legacy lock: progress continues after reboot");
+    // Legacy lock already rebooted before this update: its past progress is unknowable,
+    // so only the current boot counts instead of unlocking early.
+    Memory stranded=new Memory();uc.boot=80;uc.elapsed=4_000_000L;
+    GroupRules.enableStrictForDuration(stranded,60*MIN,uc.wall+60*MIN,"1時間");
+    stranded.edit().remove("strict_progress_ms").remove("strict_checkpoint_elapsed")
+      .remove("strict_checkpoint_boot").commit();
+    uc.boot++;uc.elapsed=2*MIN;
+    eq(GroupRules.strict(stranded),true,"stranded legacy lock stays active");
+    eq(GroupRules.strictRemainingMs(stranded),58*MIN,"stranded legacy lock counts this boot's powered-on time");
+    // Network time still shortens the wait when it is available.
+    uc.network=uc.wall+90*MIN;
+    eq(GroupRules.strictRemainingMs(stranded)<=58*MIN,true,"network remaining never extends the lock");
+    GroupRules.setTimeSource(clock);
   }
 }
 """)

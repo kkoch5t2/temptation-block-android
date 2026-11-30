@@ -454,7 +454,7 @@ public class MainActivity extends GuardActivity {
           new SimpleDateFormat("M月d日 HH:mm",Locale.JAPAN).format(new Date(until)),
           15,ui.text,false);
       }
-      TextView note=label(status,"期限になると自動でオフになります。グループの制限設定は残ります。",
+      TextView note=label(status,"期限になると自動でオフになります。グループの制限設定は残ります。再起動後にネットワーク時刻を確認できない場合は、電源が入っていた時間で数えるため、解除が予定より遅れることがあります。",
         14,ui.muted,false);
       note.setPadding(0,d(12),0,0);note.setLineSpacing(d(4),1);
     }else{

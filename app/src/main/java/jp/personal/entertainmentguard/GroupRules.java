@@ -44,9 +44,48 @@ public final class GroupRules {
   private static final String STRICT_DURATION="strict_duration_elapsed";
   private static final String STRICT_BOOT="strict_boot_count";
   private static final long MAX_DURATION_MS=32000000000000L;
+  // Powered-on time accumulated across reboots; independent of every settable clock.
+  private static final String STRICT_PROGRESS="strict_progress_ms";
+  private static final String STRICT_CHECKPOINT="strict_checkpoint_elapsed";
+  private static final String STRICT_CHECKPOINT_BOOT="strict_checkpoint_boot";
+  private static final long CHECKPOINT_INTERVAL_MS=60000L;
 
-  /** Unlock only after an unadjustable interval within one boot, or independent network
-   *  time confirmation after reboot. Device wall-clock changes NEVER directly unlock. */
+  /** Powered-on milliseconds counted toward the active strict window, or -1 when no boot
+   *  identity exists. Each boot contributes its elapsedRealtime, so rebooting never
+   *  restarts the count and no wall clock or network time is involved. Time between the
+   *  last checkpoint and a shutdown is not counted (conservative). */
+  private static long uptimeProgress(SharedPreferences p,TimeSource ts,boolean persist){
+    int boot=ts.bootCount();
+    if(boot<0)return -1;
+    long elapsed=ts.elapsedMs();
+    long stored=p.getLong(STRICT_PROGRESS,-1);
+    long checkpoint=p.getLong(STRICT_CHECKPOINT,-1);
+    int checkpointBoot=p.getInt(STRICT_CHECKPOINT_BOOT,-1);
+    long total;
+    boolean write;
+    if(stored<0){
+      // Lock created before progress tracking: the start boot counts from the start, a
+      // later boot from its power-on (the lock was active throughout). Earlier boots are
+      // unknowable, so they are not counted.
+      long start=p.getLong(STRICT_START,-1);
+      boolean startBoot=start>=0&&p.getInt(STRICT_BOOT,-1)==boot&&elapsed>=start;
+      total=startBoot?elapsed-start:Math.max(0,elapsed);
+      write=true;
+    }else if(checkpointBoot==boot&&checkpoint>=0&&elapsed>=checkpoint){
+      total=stored+(elapsed-checkpoint);
+      write=elapsed-checkpoint>=CHECKPOINT_INTERVAL_MS;
+    }else{
+      total=stored+Math.max(0,elapsed); // this boot has been running since elapsed==0
+      write=true;
+    }
+    if(persist&&write)
+      p.edit().putLong(STRICT_PROGRESS,total).putLong(STRICT_CHECKPOINT,elapsed)
+        .putInt(STRICT_CHECKPOINT_BOOT,boot).apply();
+    return total;
+  }
+  /** Unlock only after an unadjustable interval within one boot, powered-on time summed
+   *  across reboots, or independent network time confirmation after reboot.
+   *  Device wall-clock changes NEVER directly unlock. */
   public static boolean strict(SharedPreferences p){
     if(!p.getBoolean("strict_mode",false))return false;
     long until=p.getLong(STRICT_UNTIL,0);
@@ -67,10 +106,15 @@ public final class GroupRules {
       // The system's network-time clock does not use user's manual clock.
       long remote=ts.networkMs();
       expired=remote>0 && remote>=until;
+      // Android 12 and older have no independent time source: powered-on time still counts.
+      long progress=uptimeProgress(p,ts,true);
+      if(!expired&&duration>0&&progress>=0&&progress>=duration)expired=true;
     }
+    if(sameBoot)uptimeProgress(p,ts,true); // keep reboot checkpoints current
     if(expired){
       p.edit().putBoolean("strict_mode",false).remove(STRICT_UNTIL)
         .remove(STRICT_START).remove(STRICT_DURATION).remove(STRICT_BOOT)
+        .remove(STRICT_PROGRESS).remove(STRICT_CHECKPOINT).remove(STRICT_CHECKPOINT_BOOT)
         .remove("strict_duration_label").commit();
       return false;
     }
@@ -91,7 +135,11 @@ public final class GroupRules {
       return Math.max(0,duration-(ts.elapsedMs()-start));
     long network=ts.networkMs();
     long until=p.getLong(STRICT_UNTIL,0);
-    return until>0 && network>0?Math.max(0,until-network):-1;
+    long byNetwork=until>0&&network>0?Math.max(0,until-network):-1;
+    long progress=duration>0?uptimeProgress(p,ts,false):-1;
+    long byUptime=progress>=0?Math.max(0,duration-progress):-1;
+    if(byNetwork<0)return byUptime;
+    return byUptime<0?byNetwork:Math.min(byNetwork,byUptime);
   }
   /** Persist a monotonic time interval alongside a wall-clock display deadline.
    *  Caller fixes the interval BEFORE any final confirmation dialog. */
@@ -107,6 +155,8 @@ public final class GroupRules {
     return p.edit().putLong(STRICT_UNTIL,until)
       .putLong(STRICT_START,elapsed).putLong(STRICT_DURATION,duration)
       .putInt(STRICT_BOOT,boot)
+      .putLong(STRICT_PROGRESS,0).putLong(STRICT_CHECKPOINT,elapsed)
+      .putInt(STRICT_CHECKPOINT_BOOT,boot)
       .putString("strict_duration_label",label)
       .putBoolean("strict_mode",true).commit();
   }

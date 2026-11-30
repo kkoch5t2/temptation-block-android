@@ -310,6 +310,6 @@ public class GroupRulesTest {
     classes=tmp/"classes"
     classes.mkdir()
     src=root/"app/src/main/java/jp/personal/entertainmentguard"
-    files=[tmp/"android/content/SharedPreferences.java",src/"GroupRules.java",src/"CooldownPolicy.java",src/"CooldownSettings.java",src/"NewAppRules.java",src/"UsageLimit.java",src/"Classifier.java",src/"AppRules.java",src/"RestrictionTargets.java",tmp/"jp/personal/entertainmentguard/GroupRulesTest.java"]
+    files=[tmp/"android/content/SharedPreferences.java",src/"GroupRules.java",src/"DayClock.java",src/"CooldownPolicy.java",src/"CooldownSettings.java",src/"NewAppRules.java",src/"UsageLimit.java",src/"Classifier.java",src/"AppRules.java",src/"RestrictionTargets.java",tmp/"jp/personal/entertainmentguard/GroupRulesTest.java"]
     subprocess.run(["javac","-d",str(classes)]+list(map(str,files)),check=True)
     subprocess.run(["java","-cp",str(classes),"jp.personal.entertainmentguard.GroupRulesTest"],check=True)

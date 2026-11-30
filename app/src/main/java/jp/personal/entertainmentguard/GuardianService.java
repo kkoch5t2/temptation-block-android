@@ -14,9 +14,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.PowerManager;
-import java.util.Date;
-import java.util.Locale;
-import java.text.SimpleDateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -434,7 +431,7 @@ public class GuardianService extends AccessibilityService {
     boolean interactive=true;
     PowerManager pm=(PowerManager)getSystemService(Context.POWER_SERVICE);
     if(pm!=null)interactive=pm.isInteractive();
-    String today=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());
+    String today=GroupRules.today(prefs);
     StringBuilder warning=null;
     if(interactive && usageLastTick>0 && now>=usageLastTick){
       long delta=now-usageLastTick;

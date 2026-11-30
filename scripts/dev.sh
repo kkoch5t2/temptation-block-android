@@ -8,6 +8,7 @@ case "${1:-help}" in
     python3 scripts/test_accessibility_scope.py
     python3 scripts/test_core_rules.py
     python3 scripts/test_group_rules.py
+    python3 scripts/test_day_clock.py
     python3 scripts/test_duration_format.py
     python3 scripts/test_browser_navigation.py
     python3 scripts/test_app_surface_rules.py

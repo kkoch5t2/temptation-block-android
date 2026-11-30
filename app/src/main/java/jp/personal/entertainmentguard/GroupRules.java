@@ -4,8 +4,6 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Date;
-import java.text.SimpleDateFormat;
 
 /** One mixed app/website budget per group. Strict mode permits only stronger policies. */
 public final class GroupRules {
@@ -39,6 +37,8 @@ public final class GroupRules {
       throw new IllegalStateException("Strict clock not initialized");
     return timeSource;
   }
+  /** Today's budget key; immune to device date and time zone changes (see DayClock). */
+  public static String today(SharedPreferences p){return DayClock.today(p,clock());}
   private static final String STRICT_UNTIL="strict_until_ms";
   private static final String STRICT_START="strict_started_elapsed";
   private static final String STRICT_DURATION="strict_duration_elapsed";
@@ -213,7 +213,7 @@ public final class GroupRules {
   /** Preserve consumption when transferring a restriction. */
   private static void carryToday(SharedPreferences p,String from,String to){
     if(from.equals(to))return;
-    String today=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());
+    String today=today(p);
     long used=Math.max(todayUsed(p,from,today),todayUsed(p,to,today));
     p.edit().putString(dateKey(to),today).putLong(usedKey(to),used).commit();
   }

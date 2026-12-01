@@ -118,9 +118,7 @@ public class GroupActivity extends GuardActivity {
       else if(kind.equals("domain"))manageDomains(id);
     });
   }
-  private String today(){
-    return new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());
-  }
+  private String today(){return GroupRules.today(prefs);}
   private void applyGroupFilters(){
     String query=groupQuery.trim().toLowerCase(Locale.ROOT);int visible=0;
     for(Map.Entry<String,LinearLayout> entry:groupCards.entrySet()){

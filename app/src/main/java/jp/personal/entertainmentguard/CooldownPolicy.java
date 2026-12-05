@@ -6,7 +6,7 @@ public final class CooldownPolicy {
   public static final int DEFAULT_SECONDS=30;
   private static final int[] OPTIONS={0,5,10,30,60,120,150,180};
   public static int[] secondOptions(){return OPTIONS.clone();}
-  public static String label(int seconds){return seconds==0?"なし":seconds+"秒";}
+  public static String label(int seconds){return seconds==0?Msg.t("cooldown_none","なし"):Msg.f("cooldown_seconds","%d秒",seconds);}
   public static boolean validSeconds(int seconds){
     for(int option:OPTIONS)if(option==seconds)return true;
     return false;

@@ -12,6 +12,7 @@ case "${1:-help}" in
     python3 scripts/test_duration_format.py
     python3 scripts/test_browser_navigation.py
     python3 scripts/test_app_surface_rules.py
+    python3 scripts/test_localization.py
     ;;
   build-android)
     task_args=()

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="app_name">誘惑ブロック</string>
   <string name="service_description">指定したアプリ・Webサイトの利用を検知し、標準では画面全体に30秒間の使用禁止画面を表示します。1日の使用時間制限も選べます。厳格モード中は制限対象アプリのPiPの小窓を検知して閉じます。本文・検索履歴は保存しません。</string>
   <string name="active_groups">有効なグループ  %1$d / %2$d</string>
   <string name="block_footnote">振り返り時間が終わるとホームに戻ります。対象の使用禁止は続きます。</string>

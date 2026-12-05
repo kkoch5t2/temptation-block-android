@@ -130,7 +130,7 @@
   <string name="group_pick_apps">%1$s: choose apps</string>
   <string name="group_policy_button">Restriction · %1$s</string>
   <string name="group_policy_title">Restriction for “%1$s”</string>
-  <string name="group_rejected_changes">Strict mode rejected %1$d change(s) that would loosen restrictions.</string>
+  <string name="group_rejected_changes">Strict mode rejected changes that would loosen restrictions: %1$d.</string>
   <string name="group_time_button">Usage time · %1$d min</string>
   <string name="group_total_minutes">%1$d min per day in total</string>
   <string name="guard_006">🏠\nHome</string>

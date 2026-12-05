@@ -28,7 +28,7 @@ def fail(message):
 
 en,en_plurals=load(res/"values/strings.xml")
 ja,ja_plurals=load(res/"values-ja/strings.xml")
-# app_name is shared and lives only in the default file.
+# app_name is identical in both files (the display name does not change).
 for name in sorted((set(en)^set(ja))-{"app_name"}):
     fail("string only in one language: "+name)
 if set(en_plurals)!=set(ja_plurals):fail("plurals differ between languages")

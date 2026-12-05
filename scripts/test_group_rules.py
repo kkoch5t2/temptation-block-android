@@ -73,6 +73,17 @@ public class GroupRulesTest {
     Memory n=new Memory();
     GroupRules.setTimeSource(new FakeClock());
     Memory explicit=new Memory();GroupRules.ensure(explicit);
+    // Stored default names stay Japanese; the displayed name follows the installed language source.
+    eq(explicit.getString("group.name."+GroupRules.DEFAULT,null),"基本グループ","default name is stored unchanged");
+    eq(GroupRules.name(explicit,GroupRules.DEFAULT),"基本グループ","default name falls back to Japanese without a source");
+    Msg.install(key->key.equals("group_default_name")?"Default group":key.equals("group_other_name")?"Restricted group":null);
+    eq(GroupRules.name(explicit,GroupRules.DEFAULT),"Default group","stored default name is shown in English");
+    explicit.edit().putString("group.name.custom","Videos").putString("group.name.legacy","制限グループ").commit();
+    eq(GroupRules.name(explicit,"custom"),"Videos","user-chosen name is never translated");
+    eq(GroupRules.name(explicit,"legacy"),"Restricted group","stored fallback name is shown in English");
+    eq(GroupRules.name(explicit,"unnamed"),"Restricted group","missing name uses the fallback");
+    Msg.install(null);
+    eq(explicit.getString("group.name."+GroupRules.DEFAULT,null),"基本グループ","display language never rewrites stored data");
     for(String pkg:new String[]{"com.example.notes","com.google.android.youtube","com.miui.videoplayer","org.mozilla.firefox","com.android.chrome","com.google.android.googlequicksearchbox","com.google.android.apps.bard"}){
       eq(AppRules.category(pkg,explicit),null,"unselected app is allowed: "+pkg);
       eq(RestrictionTargets.activeKey(explicit,"app:"+pkg),false,"no default group enforcement: "+pkg);
@@ -361,6 +372,6 @@ public class GroupRulesTest {
     classes=tmp/"classes"
     classes.mkdir()
     src=root/"app/src/main/java/jp/personal/entertainmentguard"
-    files=[tmp/"android/content/SharedPreferences.java",src/"GroupRules.java",src/"DayClock.java",src/"CooldownPolicy.java",src/"CooldownSettings.java",src/"NewAppRules.java",src/"UsageLimit.java",src/"Classifier.java",src/"AppRules.java",src/"RestrictionTargets.java",tmp/"jp/personal/entertainmentguard/GroupRulesTest.java"]
+    files=[tmp/"android/content/SharedPreferences.java",src/"GroupRules.java",src/"Msg.java",src/"DayClock.java",src/"CooldownPolicy.java",src/"CooldownSettings.java",src/"NewAppRules.java",src/"UsageLimit.java",src/"Classifier.java",src/"AppRules.java",src/"RestrictionTargets.java",tmp/"jp/personal/entertainmentguard/GroupRulesTest.java"]
     subprocess.run(["javac","-d",str(classes)]+list(map(str,files)),check=True)
     subprocess.run(["java","-cp",str(classes),"jp.personal.entertainmentguard.GroupRulesTest"],check=True)

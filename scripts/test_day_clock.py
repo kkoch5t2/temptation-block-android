@@ -146,6 +146,6 @@ with tempfile.TemporaryDirectory(prefix="guard-dayclock-") as directory:
     classes=tmp/"classes";classes.mkdir()
     src=root/"app/src/main/java/jp/personal/entertainmentguard"
     files=[tmp/"android/content/SharedPreferences.java",tmp/"jp/personal/entertainmentguard/DayClockTest.java"]
-    files+=[src/(n+".java") for n in ("DayClock","GroupRules","UsageLimit","RestrictionTargets","Classifier")]
+    files+=[src/(n+".java") for n in ("DayClock","GroupRules","UsageLimit","RestrictionTargets","Classifier","Msg")]
     subprocess.run(["javac","-d",str(classes)]+list(map(str,files)),check=True)
     subprocess.run(["java","-cp",str(classes),"jp.personal.entertainmentguard.DayClockTest"],check=True)

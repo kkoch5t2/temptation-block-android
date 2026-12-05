@@ -27,7 +27,6 @@ import java.util.Map;
 
 public class GuardianService extends AccessibilityService {
   private static final long CHECK_INTERVAL=1000;
-  private static final String BLOCK_HEADING="今日はもう使えません。遊んでないで集中しなさい。";
   private final Handler handler=new Handler(Looper.getMainLooper());
   private SharedPreferences prefs;
   private static boolean connected;
@@ -209,7 +208,7 @@ public class GuardianService extends AccessibilityService {
             if(root.performAction(AccessibilityNodeInfo.ACTION_DISMISS)){
               prefs.edit().putInt("pip_closed_total",prefs.getInt("pip_closed_total",0)+1)
                 .putLong("last_pip_close",System.currentTimeMillis()).apply();
-              showWarning("⛔ 厳格モード中は制限対象アプリのPiPを使えません。");
+              showWarning(S.s(R.string.warn_pip_strict));
             }
           }finally{root.recycle();}
         }
@@ -449,8 +448,8 @@ public class GuardianService extends AccessibilityService {
         if(threshold==0)continue;
         if(warning==null)warning=new StringBuilder();
         else warning.append('\n');
-        warning.append("⏱ ").append(GroupRules.name(prefs,previous)).append("：残り")
-          .append(threshold==60?"1時間":threshold+"分").append("以内");
+        warning.append(S.f(R.string.warn_remaining,GroupRules.name(prefs,previous),
+          threshold==60?S.s(R.string.warn_one_hour):S.p(R.plurals.warn_minutes,threshold,threshold)));
       }
     }
     usageGroups.clear();
@@ -461,7 +460,7 @@ public class GuardianService extends AccessibilityService {
       String key=entry.getValue();
       if(GroupRules.mode(prefs,id)==GroupRules.BLOCK){
         stopUsage();
-        blockAndCloseIfBrowser(key,category,"「"+GroupRules.name(prefs,id)+"」で常時禁止に設定されています。");
+        blockAndCloseIfBrowser(key,category,S.f(R.string.block_reason_always,GroupRules.name(prefs,id)));
         return;
       }
       int minutes=GroupRules.minutes(prefs,id);
@@ -469,7 +468,7 @@ public class GuardianService extends AccessibilityService {
       long spent=GroupRules.todayUsed(prefs,id,today);
       if(UsageLimit.isExhausted(budget,spent)){
         stopUsage();
-        blockAndCloseIfBrowser(key,category,"「"+GroupRules.name(prefs,id)+"」の1日"+minutes+"分を使い切りました。");
+        blockAndCloseIfBrowser(key,category,S.f(R.string.block_reason_exhausted,GroupRules.name(prefs,id),minutes));
         return;
       }
     }
@@ -801,13 +800,13 @@ public class GuardianService extends AccessibilityService {
     int pad=(int)(getResources().getDisplayMetrics().density*24);
     panel.setPadding(pad,pad,pad,pad);
     TextView heading=new TextView(this);
-    heading.setText(BLOCK_HEADING);
+    heading.setText(S.s(R.string.block_heading));
     heading.setTextColor(Color.WHITE);
     heading.setTextSize(26);
     heading.setGravity(Gravity.CENTER);
     panel.addView(heading);
     TextView categoryText=new TextView(this);
-    categoryText.setText(reason!=null?reason:category+"は現在使用できません。");
+    categoryText.setText(reason!=null?reason:S.f(R.string.block_unavailable,S.category(category)));
     categoryText.setTextColor(Color.LTGRAY);
     categoryText.setTextSize(18);
     categoryText.setGravity(Gravity.CENTER);
@@ -820,7 +819,7 @@ public class GuardianService extends AccessibilityService {
     timer.setGravity(Gravity.CENTER);
     panel.addView(timer);
     TextView footnote=new TextView(this);
-    footnote.setText("振り返り時間が終わるとホームに戻ります。対象の使用禁止は続きます。");
+    footnote.setText(S.s(R.string.block_footnote));
     footnote.setTextColor(Color.LTGRAY);
     footnote.setTextSize(15);
     footnote.setGravity(Gravity.CENTER);
@@ -846,7 +845,7 @@ public class GuardianService extends AccessibilityService {
             performGlobalAction(GLOBAL_ACTION_HOME);
             return;
           }
-          timer.setText(remaining+"秒");
+          timer.setText(S.f(R.string.seconds_short,remaining));
           handler.postDelayed(this,250);
         }
       };
@@ -881,7 +880,7 @@ public class GuardianService extends AccessibilityService {
         .putLong("last_block",System.currentTimeMillis())
         .putString("last_category",category)
         .apply();
-      showWarning("⛔ "+BLOCK_HEADING+(reason==null?"":"\n"+reason));
+      showWarning("⛔ "+S.s(R.string.block_heading)+(reason==null?"":"\n"+reason));
     }
     // No waiting screen must still deny every attempt, including rapid reopens.
     performGlobalAction(GLOBAL_ACTION_HOME);
@@ -898,7 +897,7 @@ public class GuardianService extends AccessibilityService {
       prefs.edit().putInt("blocked_total",prefs.getInt("blocked_total",0)+1)
         .putLong("last_block",System.currentTimeMillis())
         .putString("last_category","新規アプリ").apply();
-      showWarning("⛔ 新しくインストールしたアプリは使用できません。集中を続けましょう。");
+      showWarning(S.s(R.string.warn_new_app));
     }
     // Keep returning Home even during the notification throttle.
     performGlobalAction(GLOBAL_ACTION_HOME);

@@ -14,7 +14,7 @@ public final class DurationFormat {
     long ms=Math.max(0,milliseconds);
     long seconds=ms/1000+(ms%1000==0?0:1);
     long days=seconds/86400;
-    return (days>0?days+"日 ":"")+((seconds%86400)/3600)+"時間"+
-      ((seconds%3600)/60)+"分"+(seconds%60)+"秒";
+    String time=Msg.f("duration_hms","%d時間%d分%d秒",(seconds%86400)/3600,(seconds%3600)/60,seconds%60);
+    return days>0?Msg.f("duration_days","%d日 ",days)+time:time;
   }
 }

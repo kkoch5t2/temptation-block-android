@@ -22,8 +22,8 @@ public class CompatibilityService extends Service {
         foreground.clear();
         if(AccessibilityCompatibility.restore(CompatibilityService.this)){
           pauseStart=-1;
-          notifyState("判定を確認できないため、通常のブロックに戻しました");
-        }else notifyState("監視の復帰に失敗しました。ユーザー補助の設定を確認してください");
+          notifyState(S.s(R.string.compat_001));
+        }else notifyState(S.s(R.string.compat_002));
       }
       handler.postDelayed(this,500);
     }
@@ -31,8 +31,8 @@ public class CompatibilityService extends Service {
   @Override public void onCreate(){
     super.onCreate();
     NotificationManager manager=getSystemService(NotificationManager.class);
-    manager.createNotificationChannel(new NotificationChannel(CHANNEL,"ユーザー補助との互換モード",NotificationManager.IMPORTANCE_LOW));
-    startForeground(NOTIFICATION,notification("自動切り替えを準備しています"));
+    manager.createNotificationChannel(new NotificationChannel(CHANNEL,S.s(R.string.compat_003),NotificationManager.IMPORTANCE_LOW));
+    startForeground(NOTIFICATION,notification(S.s(R.string.compat_004)));
     boolean recovered=AccessibilityCompatibility.suspended(this);
     policy=new CompatibilitySwitchPolicy(recovered,AccessibilityCompatibility.activeTargets(this));
     AccessibilityCompatibility.restore(this);
@@ -106,11 +106,11 @@ public class CompatibilityService extends Service {
       if(AccessibilityCompatibility.restore(this)){pauseStart=-1;suspended=false;}
     }
     if(AccessibilityCompatibility.suspended(this)){
-      notifyState(!ready?"監視を復帰できません。ユーザー補助の設定を確認してください":
-        "対象アプリ利用中：ブロックを一時停止（最大5分）");
+      notifyState(!ready?S.s(R.string.compat_005):
+        S.s(R.string.compat_006));
     }else notifyState(AccessibilityCompatibility.ownEnabled(this)
-      ?"通常のブロック中 · 対象アプリを離れると自動復帰"
-      :"ユーザー補助がOFFです。設定で有効にしてください");
+      ?S.s(R.string.compat_007)
+      :S.s(R.string.compat_008));
   }
   private Notification notification(String text){
     Intent intent=new Intent(this,MainActivity.class).putExtra("page","settings");
@@ -118,9 +118,9 @@ public class CompatibilityService extends Service {
     PendingIntent openPayment=PendingIntent.getActivity(this,NOTIFICATION+1,
       new Intent(this,CompatibilityLaunchActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     return new Notification.Builder(this,CHANNEL)
-      .addAction(new Notification.Action.Builder(null,"対象アプリを開く",openPayment).build())
+      .addAction(new Notification.Action.Builder(null,S.s(R.string.main_116),openPayment).build())
       .setSmallIcon(jp.personal.entertainmentguard.R.drawable.ic_status_block)
-      .setContentTitle("誘惑ブロック · 互換モード")
+      .setContentTitle(S.s(R.string.compat_009))
       .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
       .setContentIntent(pending).setOngoing(true).setOnlyAlertOnce(true).build();
   }

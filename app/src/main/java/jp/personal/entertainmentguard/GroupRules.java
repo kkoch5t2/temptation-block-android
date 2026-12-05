@@ -11,6 +11,7 @@ public final class GroupRules {
   public static final String DEFAULT="default";
   public static final int BLOCK=0;
   public static final int DAILY=1;
+  private static final String LEGACY_DEFAULT_NAME="基本グループ",LEGACY_OTHER_NAME="制限グループ";
 
   public static void ensure(SharedPreferences p){
     if(p.getInt("group_schema",0)>=1)return;
@@ -18,7 +19,7 @@ public final class GroupRules {
     if(!UsageLimit.validMinutes(minutes))minutes=10;
     int previousMode=p.getInt("restriction_mode",1);
     p.edit().putString("group.ids",DEFAULT)
-      .putString("group.name."+DEFAULT,"基本グループ")
+      .putString("group.name."+DEFAULT,LEGACY_DEFAULT_NAME)
       .putInt("group.mode."+DEFAULT,previousMode==1?DAILY:BLOCK)
       .putInt("group.minutes."+DEFAULT,minutes)
       .putInt("group.next_id",1).putInt("group_schema",1).commit();
@@ -169,7 +170,11 @@ public final class GroupRules {
   }
   public static boolean exists(SharedPreferences p,String id){return id!=null&&ids(p).contains(id);}
   public static String name(SharedPreferences p,String id){
-    return p.getString("group.name."+id,DEFAULT.equals(id)?"基本グループ":"制限グループ");
+    // Stored default names are the original Japanese ones; show them in the chosen language.
+    String stored=p.getString("group.name."+id,DEFAULT.equals(id)?LEGACY_DEFAULT_NAME:LEGACY_OTHER_NAME);
+    if(LEGACY_DEFAULT_NAME.equals(stored))return Msg.t("group_default_name",stored);
+    if(LEGACY_OTHER_NAME.equals(stored))return Msg.t("group_other_name",stored);
+    return stored;
   }
   public static int mode(SharedPreferences p,String id){return p.getInt("group.mode."+id,DAILY);}
   public static int minutes(SharedPreferences p,String id){

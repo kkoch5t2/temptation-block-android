@@ -11,6 +11,7 @@ import android.util.Log;
 public class GuardApplication extends Application {
   @Override public void onCreate(){
     super.onCreate();
+    S.init(this);
     GroupRules.TimeSource source=new GroupRules.TimeSource(){
       @Override public long elapsedMs(){return SystemClock.elapsedRealtime();}
       @Override public int bootCount(){

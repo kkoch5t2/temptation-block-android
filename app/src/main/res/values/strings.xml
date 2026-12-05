@@ -185,9 +185,9 @@
   <string name="import_skipped">" Couldn\'t read: %1$d."</string>
   <string name="language_button">Language  ·  %1$s</string>
   <string name="language_card_help">Choose the language the app is shown in.</string>
-  <string name="language_card_title">🌐 Language / 言語</string>
+  <string name="language_card_title">🌐 Language</string>
   <string name="language_system">Follow device settings</string>
-  <string name="language_title">Language / 表示言語</string>
+  <string name="language_title">Language</string>
   <string name="launch_001">Preparing the target app…</string>
   <string name="locale_tag">en</string>
   <string name="main_001">Settings are locked</string>

@@ -183,11 +183,11 @@
   <string name="import_invalid">" 読み取れなかった項目：%1$d件"</string>
   <string name="import_rejected">" 厳格モードによる拒否：%1$d件"</string>
   <string name="import_skipped">" 読み取り失敗：%1$d件"</string>
-  <string name="language_button">表示言語  ·  %1$s</string>
+  <string name="language_button">言語  ·  %1$s</string>
   <string name="language_card_help">アプリの表示言語を選べます。</string>
-  <string name="language_card_title">🌐 言語 / Language</string>
+  <string name="language_card_title">🌐 言語</string>
   <string name="language_system">端末の設定に合わせる</string>
-  <string name="language_title">表示言語 / Language</string>
+  <string name="language_title">言語</string>
   <string name="launch_001">対象アプリを準備しています…</string>
   <string name="locale_tag">ja</string>
   <string name="main_001">設定は固定されています</string>

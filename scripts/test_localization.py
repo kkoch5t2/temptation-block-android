@@ -41,7 +41,7 @@ for name in en_plurals:
     if "other" not in en_plurals[name] or "other" not in ja_plurals[name]:fail("plural without other: "+name)
 if en["app_name"]!="誘惑ブロック":fail("display name must stay unchanged")
 for name,text in en.items():
-    if name in ("app_name","language_card_title","language_title","language_button","compat_009","main_011","main_024"):continue
+    if name in ("app_name","compat_009","main_011","main_024"):continue
     if re.search(r"[ぁ-んァ-ヶ一-龠]",text):fail("English text contains Japanese: "+name)
 for name,text in ja.items():
     if name in ("locale_tag",) or name.startswith("language"):continue

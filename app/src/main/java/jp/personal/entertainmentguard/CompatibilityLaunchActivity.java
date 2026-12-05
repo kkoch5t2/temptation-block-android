@@ -13,10 +13,11 @@ import android.view.Gravity;
 /** Pause accessibility before opening an explicitly registered incompatible app. */
 public class CompatibilityLaunchActivity extends Activity {
   private boolean launched;
+  @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
   @Override public void onCreate(Bundle state){
     super.onCreate(state);
     TextView label=new TextView(this);
-    label.setText("対象アプリを準備しています…");
+    label.setText(S.s(R.string.launch_001));
     label.setGravity(Gravity.CENTER);label.setTextSize(18);
     setContentView(label);
     if(!AccessibilityCompatibility.enabled(this)||!AccessibilityCompatibility.ready(this)){finish();return;}
@@ -33,7 +34,7 @@ public class CompatibilityLaunchActivity extends Activity {
         try{names[i]=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(targets.get(i),0)).toString();}
         catch(android.content.pm.PackageManager.NameNotFoundException e){names[i]=targets.get(i);}
       }
-      new AlertDialog.Builder(this).setTitle("対象アプリを開く")
+      new AlertDialog.Builder(this).setTitle(S.s(R.string.main_116))
         .setItems(names,(dialog,index)->open(targets.get(index)))
         .setOnCancelListener(dialog->finish()).show();
     }

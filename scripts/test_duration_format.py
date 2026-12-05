@@ -41,5 +41,5 @@ public class DurationFormatTest {
   }
 }
 """)
-    subprocess.run(["javac","-d",str(tmp),str(root/"app/src/main/java/jp/personal/entertainmentguard/DurationFormat.java"),str(source)],check=True)
+    subprocess.run(["javac","-d",str(tmp),str(root/"app/src/main/java/jp/personal/entertainmentguard/DurationFormat.java"),str(root/"app/src/main/java/jp/personal/entertainmentguard/Msg.java"),str(source)],check=True)
     subprocess.run(["java","-cp",str(tmp),"DurationFormatTest"],check=True)

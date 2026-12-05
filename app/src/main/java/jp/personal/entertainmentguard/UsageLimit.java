@@ -24,7 +24,7 @@ public final class UsageLimit {
   }
   public static String formatRemaining(long budgetMs,long usedMs){
     int seconds=remainingSeconds(budgetMs,usedMs);
-    return (seconds/3600)+"時間"+((seconds%3600)/60)+"分"+(seconds%60)+"秒";
+    return Msg.f("duration_hms","%d時間%d分%d秒",seconds/3600,(seconds%3600)/60,seconds%60);
   }
   /** Find a milestone reached as the current use consumes the remaining allowance. */
   public static int warningMinutes(long budgetMs,long beforeUsedMs,long afterUsedMs){

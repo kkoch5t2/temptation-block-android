@@ -40,6 +40,7 @@ import java.util.Map;
 /** Shared safe-area layout, navigation, appearance and searchable dialogs. */
 public abstract class GuardActivity extends Activity {
   protected GuardTheme ui;
+  @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
   private final android.os.Handler countdownHandler=new android.os.Handler(android.os.Looper.getMainLooper());
   private final Map<TextView,Boolean> strictCountdownLabels=new java.util.LinkedHashMap<>();
   private final List<Runnable> strictBarUpdates=new ArrayList<>();
@@ -64,8 +65,8 @@ public abstract class GuardActivity extends Activity {
   };
   protected String strictStatus(){
     long remain=GroupRules.strictRemainingMs(getSharedPreferences("guard",MODE_PRIVATE));
-    return "🔒 厳格モード中"+(remain<0?" · 期限確認待ち":
-      " · 解除まで "+DurationFormat.remaining(remain));
+    return remain<0?S.s(R.string.strict_status_waiting):
+      S.f(R.string.strict_status_until,DurationFormat.remaining(remain));
   }
   protected void bindStrictCountdown(TextView label){
     bindStrictCountdown(label,false);
@@ -101,7 +102,7 @@ public abstract class GuardActivity extends Activity {
     int level=bar.getMax()==100?percent:
       (int)Math.round(DurationFormat.remainingFraction(remaining,total)*bar.getMax());
     if(bar.getProgress()!=level)bar.setProgress(level);
-    String description="残り時間 "+percent+"%";
+    String description=S.f(R.string.remaining_time_percent,percent);
     if(!description.contentEquals(bar.getContentDescription()==null?"":bar.getContentDescription()))
       bar.setContentDescription(description);
   }
@@ -116,7 +117,7 @@ public abstract class GuardActivity extends Activity {
       if(left<0){bar.setVisibility(View.GONE);percentage.setVisibility(View.GONE);return;}
       bar.setVisibility(View.VISIBLE);percentage.setVisibility(View.VISIBLE);
       updateRemainingBar(bar,left,total);
-      String label="設定した期間の残り "+DurationFormat.remainingPercent(left,total)+"%";
+      String label=S.f(R.string.strict_remaining_percent,DurationFormat.remainingPercent(left,total));
       if(!label.contentEquals(percentage.getText()))percentage.setText(label);
     };
     update.run();strictBarUpdates.add(update);
@@ -214,7 +215,7 @@ public abstract class GuardActivity extends Activity {
       button.setImageTintList(ColorStateList.valueOf(ui.text));
       button.setScaleType(android.widget.ImageView.ScaleType.CENTER);
       button.setPadding(dp(12),dp(12),dp(12),dp(12));
-      button.setContentDescription("戻る");
+      button.setContentDescription(S.s(R.string.group_060));
       button.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.border),
         rounded(Color.TRANSPARENT,12),null));
       button.setOnClickListener(v->onBackPressed());
@@ -243,7 +244,7 @@ public abstract class GuardActivity extends Activity {
     root.addView(scroller,new LinearLayout.LayoutParams(-1,0,1));
     LinearLayout nav=new LinearLayout(this);bottomNavigation=nav;nav.setPadding(dp(8),dp(8),dp(8),dp(8));
     nav.setBackgroundColor(ui.surface);
-    String[] ids={"home","groups","newapps","strict","settings"},labels={"🏠\nホーム","📂\nグループ","🛡️\n新規アプリ","🔒\n厳格","🛠️\n設定"};
+    String[] ids={"home","groups","newapps","strict","settings"},labels={S.s(R.string.guard_006),S.s(R.string.guard_007),S.s(R.string.guard_008),S.s(R.string.guard_009),S.s(R.string.guard_010)};
     for(int i=0;i<ids.length;i++){
       final String destination=ids[i];
       Button button=new Button(this);button.setText(labels[i]);button.setContentDescription(labels[i]);
@@ -325,16 +326,16 @@ public abstract class GuardActivity extends Activity {
     String saved=getSharedPreferences("guard_ui",MODE_PRIVATE).getString("emoji."+id,null);
     if(saved!=null)return saved;
     String lower=name.toLowerCase(Locale.ROOT);
-    if(name.contains("禁止")||name.contains("絶対"))return "🚫";
-    if(lower.contains("ec")||name.contains("買い物")||name.contains("ショッピング"))return "🛒";
-    if(lower.contains("sns")||name.contains("交流"))return "💬";
-    if(name.contains("検索"))return "🔎";
-    if(name.contains("ブラウザ"))return "🌐";
-    if(name.contains("漫画")||name.contains("読書"))return "📚";
-    if(name.contains("音楽")||name.contains("ラジオ"))return "🎵";
-    if(name.contains("動画")||name.contains("アニメ")||name.contains("サイト")&&name.contains("娯楽"))return "🎬";
-    if(name.contains("娯楽")||name.contains("ゲーム"))return "🎮";
-    if(name.contains("アプリ"))return "📱";
+    if(name.contains("禁止")||name.contains("絶対")||lower.contains("block")||lower.contains("ban"))return "🚫";
+    if(lower.contains("ec")||name.contains("買い物")||name.contains("ショッピング")||lower.contains("shop"))return "🛒";
+    if(lower.contains("sns")||name.contains("交流")||lower.contains("social")||lower.contains("chat"))return "💬";
+    if(name.contains("検索")||lower.contains("search"))return "🔎";
+    if(name.contains("ブラウザ")||lower.contains("browser"))return "🌐";
+    if(name.contains("漫画")||name.contains("読書")||lower.contains("manga")||lower.contains("book")||lower.contains("read"))return "📚";
+    if(name.contains("音楽")||name.contains("ラジオ")||lower.contains("music")||lower.contains("radio"))return "🎵";
+    if(name.contains("動画")||name.contains("アニメ")||name.contains("サイト")&&name.contains("娯楽")||lower.contains("video")||lower.contains("anime")||lower.contains("movie"))return "🎬";
+    if(name.contains("娯楽")||name.contains("ゲーム")||lower.contains("game")||lower.contains("entertainment"))return "🎮";
+    if(name.contains("アプリ")||lower.contains("app"))return "📱";
     return "📂";
   }
   protected String groupTitle(String id){
@@ -345,28 +346,28 @@ public abstract class GuardActivity extends Activity {
     LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
     panel.setPadding(dp(16),dp(8),dp(16),dp(12));
     EditText custom=new EditText(this);custom.setSingleLine(true);custom.setTextSize(22);
-    custom.setHint("好きな絵文字・記号を入力");
+    custom.setHint(S.s(R.string.guard_011));
     custom.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
     String name=GroupRules.name(getSharedPreferences("guard",MODE_PRIVATE),id);
     custom.setText(groupEmoji(id,name));
     panel.addView(custom,new LinearLayout.LayoutParams(-1,-2));
     TextView error=new TextView(this);error.setTextColor(ui.danger);error.setTextSize(13);
     error.setVisibility(View.GONE);panel.addView(error);
-    TextView help=new TextView(this);help.setText("下の絵文字はタップすると設定できます");
+    TextView help=new TextView(this);help.setText(S.s(R.string.guard_012));
     help.setTextColor(ui.muted);help.setTextSize(13);help.setPadding(0,dp(10),0,dp(12));panel.addView(help);
     android.widget.GridLayout grid=new android.widget.GridLayout(this);grid.setColumnCount(5);
     String[] emojis={"🎮","🎬","🎵","📺","📚","🛒","💬","🔎","🌐","📱",
       "🚫","🔒","⏱","🎯","🧠","💼","🏠","🏃","⚽","⚾",
       "☕","🍀","⭐","🔥","❤️","🐱","🐶","🌙","☀️","📂"};
-    String[] names={"ゲーム","映画・動画","音楽","テレビ","読書","買い物","会話","検索","ウェブ","アプリ",
-      "禁止","ロック","時間","目標","勉強","仕事","家","運動","サッカー","野球",
-      "休憩","幸運","星","炎","ハート","猫","犬","夜","昼","フォルダー"};
+    String[] names={S.s(R.string.guard_013),S.s(R.string.guard_014),S.s(R.string.guard_015),S.s(R.string.guard_016),S.s(R.string.guard_017),S.s(R.string.guard_018),S.s(R.string.guard_019),S.s(R.string.guard_020),S.s(R.string.guard_021),S.s(R.string.group_006),
+      S.s(R.string.guard_022),S.s(R.string.guard_023),S.s(R.string.group_048),S.s(R.string.guard_024),S.s(R.string.guard_025),S.s(R.string.guard_026),S.s(R.string.guard_027),S.s(R.string.guard_028),S.s(R.string.guard_029),S.s(R.string.guard_030),
+      S.s(R.string.guard_031),S.s(R.string.guard_032),S.s(R.string.guard_033),S.s(R.string.guard_034),S.s(R.string.guard_035),S.s(R.string.guard_036),S.s(R.string.guard_037),S.s(R.string.guard_038),S.s(R.string.guard_039),S.s(R.string.guard_040)};
     ScrollView scroll=new ScrollView(this);scroll.addView(panel);
-    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("グループの絵文字")
-      .setView(scroll).setNegativeButton("閉じる",null)
-      .setNeutralButton("自動に戻す",(d,w)->{
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle(S.s(R.string.group_037))
+      .setView(scroll).setNegativeButton(S.s(R.string.main_014),null)
+      .setNeutralButton(S.s(R.string.guard_041),(d,w)->{
         getSharedPreferences("guard_ui",MODE_PRIVATE).edit().remove("emoji."+id).apply();refresh.run();
-      }).setPositiveButton("保存",null).create();
+      }).setPositiveButton(S.s(R.string.main_029),null).create();
     for(int i=0;i<emojis.length;i++){
       final String emoji=emojis[i];
       Button button=new Button(this);button.setText(emoji);styleButton(button,emoji.equals(custom.getText().toString()));
@@ -389,25 +390,34 @@ public abstract class GuardActivity extends Activity {
       String value=custom.getText().toString().trim();
       if(value.isEmpty()||value.codePointCount(0,value.length())>12||
           value.codePoints().anyMatch(Character::isISOControl)){
-        error.setText("絵文字・記号を1〜12文字で入力してください");error.setVisibility(View.VISIBLE);return;
+        error.setText(S.s(R.string.guard_042));error.setVisibility(View.VISIBLE);return;
       }
       getSharedPreferences("guard_ui",MODE_PRIVATE).edit().putString("emoji."+id,value).apply();
       dialog.dismiss();refresh.run();
     });
   }
   protected void chooseTheme(){
-    String[] values={"system","light","dark"},labels={"端末の設定に合わせる","ライト","ダーク"};
+    String[] values={"system","light","dark"},labels={S.s(R.string.guard_043),S.s(R.string.guard_044),S.s(R.string.guard_045)};
     String current=getSharedPreferences("guard_ui",MODE_PRIVATE).getString("theme","system");
     int selected="dark".equals(current)?2:"light".equals(current)?1:0;
-    new AlertDialog.Builder(this).setTitle("表示テーマ")
+    new AlertDialog.Builder(this).setTitle(S.s(R.string.guard_046))
       .setSingleChoiceItems(labels,selected,(dialog,index)->{
         getSharedPreferences("guard_ui",MODE_PRIVATE).edit().putString("theme",values[index]).apply();
         dialog.dismiss();recreate();
-      }).setNegativeButton("閉じる",null).show();
+      }).setNegativeButton(S.s(R.string.main_014),null).show();
+  }
+  protected void chooseLanguage(){
+    String[] values=AppLanguage.choices(),labels=new String[values.length];
+    String current=AppLanguage.choice(this);int selected=0;
+    for(int i=0;i<values.length;i++){labels[i]=AppLanguage.label(values[i]);if(values[i].equals(current))selected=i;}
+    new AlertDialog.Builder(this).setTitle(S.s(R.string.language_title))
+      .setSingleChoiceItems(labels,selected,(dialog,index)->{
+        dialog.dismiss();AppLanguage.set(this,values[index]);
+      }).setNegativeButton(S.s(R.string.main_014),null).show();
   }
   protected String themeLabel(){
     String mode=getSharedPreferences("guard_ui",MODE_PRIVATE).getString("theme","system");
-    return "dark".equals(mode)?"ダーク":"light".equals(mode)?"ライト":"端末の設定に合わせる";
+    return "dark".equals(mode)?S.s(R.string.guard_045):"light".equals(mode)?S.s(R.string.guard_044):S.s(R.string.guard_043);
   }
   protected EditText searchBox(LinearLayout parent,String hint){
     EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(15);
@@ -420,7 +430,7 @@ public abstract class GuardActivity extends Activity {
   protected void searchableMembers(String title,List<String> values,Runnable edit){
     LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
     panel.setPadding(dp(20),dp(4),dp(20),dp(8));
-    EditText query=searchBox(panel,"名前・サイト名で検索");
+    EditText query=searchBox(panel,S.s(R.string.guard_047));
     TextView counter=new TextView(this);counter.setTextSize(13);counter.setTextColor(ui.muted);
     counter.setPadding(0,0,0,dp(10));panel.addView(counter);
     ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,new ArrayList<>(values)){
@@ -430,30 +440,30 @@ public abstract class GuardActivity extends Activity {
       }
     };
     ListView list=new ListView(this);list.setAdapter(adapter);list.setDividerHeight(dp(1));
-    TextView empty=new TextView(this);empty.setText(values.isEmpty()?"個別登録はありません":"一致する項目はありません");
+    TextView empty=new TextView(this);empty.setText(values.isEmpty()?S.s(R.string.guard_048):S.s(R.string.guard_049));
     empty.setTextColor(ui.muted);empty.setPadding(dp(8),dp(24),dp(8),dp(24));panel.addView(empty);
     list.setEmptyView(empty);panel.addView(list,new LinearLayout.LayoutParams(-1,dp(300)));
-    counter.setText(values.size()+"件");
+    counter.setText(S.p(R.plurals.count_items,values.size(),values.size()));
     query.addTextChangedListener(new TextWatcher(){
       public void beforeTextChanged(CharSequence s,int start,int count,int after){}
       public void onTextChanged(CharSequence s,int start,int before,int count){
         String needle=s.toString().toLowerCase(Locale.ROOT);adapter.setNotifyOnChange(false);adapter.clear();
         for(String value:values)if(value.toLowerCase(Locale.ROOT).contains(needle))adapter.add(value);
-        adapter.notifyDataSetChanged();counter.setText(adapter.getCount()+" / "+values.size()+"件");
+        adapter.notifyDataSetChanged();counter.setText(adapter.getCount()+" / "+S.p(R.plurals.count_items,values.size(),values.size()));
       }
       public void afterTextChanged(Editable e){}
     });
-    AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton("閉じる",null);
-    if(edit!=null)dialog.setPositiveButton("編集",(d,w)->edit.run());
+    AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(title).setView(panel).setNegativeButton(S.s(R.string.main_014),null);
+    if(edit!=null)dialog.setPositiveButton(S.s(R.string.guard_050),(d,w)->edit.run());
     AlertDialog shown=dialog.create();shown.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     shown.setOnDismissListener(d->hideKeyboard());shown.show();panel.setFocusableInTouchMode(true);panel.requestFocus();
   }
   protected void searchableApps(String title,List<String> names,boolean[] chosen,Runnable save){
     LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
-    panel.setPadding(dp(18),dp(4),dp(18),dp(8));EditText query=searchBox(panel,"アプリ名で検索");
+    panel.setPadding(dp(18),dp(4),dp(18),dp(8));EditText query=searchBox(panel,S.s(R.string.guard_051));
     TextView count=new TextView(this);count.setTextColor(ui.muted);count.setPadding(0,0,0,dp(8));panel.addView(count);
     List<Integer> shown=new ArrayList<>();for(int i=0;i<names.size();i++)shown.add(i);
-    Runnable updateCount=()->{int n=0;for(boolean value:chosen)if(value)n++;count.setText(n+"件を選択中");};
+    Runnable updateCount=()->{int n=0;for(boolean value:chosen)if(value)n++;count.setText(S.f(R.string.selected_count,n));};
     updateCount.run();
     BaseAdapter adapter=new BaseAdapter(){
       public int getCount(){return shown.size();}
@@ -480,7 +490,7 @@ public abstract class GuardActivity extends Activity {
       public void afterTextChanged(Editable e){}
     });
     AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(panel)
-      .setPositiveButton("保存",(d,w)->save.run()).setNegativeButton("キャンセル",null).create();
+      .setPositiveButton(S.s(R.string.main_029),(d,w)->save.run()).setNegativeButton(S.s(R.string.main_005),null).create();
     dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     dialog.setOnDismissListener(d->hideKeyboard());dialog.show();panel.setFocusableInTouchMode(true);panel.requestFocus();
   }
